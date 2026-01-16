@@ -1,0 +1,112 @@
+<!DOCTYPE html><html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BurguerPrimos - Cardápio</title>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin:0; background:#f2f2f2; }
+    header { background:#c62828; color:#fff; padding:15px; text-align:center; }
+    .container { padding:15px; }
+    .item { background:#fff; padding:10px; margin-bottom:8px; border-radius:8px; display:flex; justify-content:space-between; }
+    button { background:#2e7d32; color:#fff; border:none; border-radius:5px; padding:6px 10px; }
+    .pedido, .admin { background:#fff; padding:12px; border-radius:8px; margin-top:20px; }
+    input, textarea { width:100%; padding:8px; margin:5px 0; }
+    .hidden { display:none; }
+  </style>
+</head>
+<body><header>
+  <h1>BurguerPrimos</h1>
+  <p>Cardápio Online</p>
+</header><div class="container">  <h2>Lanches</h2>
+  <div id="lanches"></div>  <h2>Bebidas</h2>
+  <div id="bebidas"></div>  <div class="pedido">
+    <h3>Pedido</h3>
+    <input id="nome" placeholder="Nome" />
+    <input id="endereco" placeholder="Endereço" />
+    <textarea id="obs" placeholder="Observações"></textarea>
+    <textarea id="lista" readonly></textarea>
+    <strong id="total">Total: R$ 0,00</strong>
+    <button onclick="finalizarPedido()">Finalizar Pedido</button>
+  </div>  <div class="admin">
+    <h3>Área do Dono</h3>
+    <div id="login">
+      <input id="email" placeholder="Email" />
+      <input id="senha" type="password" placeholder="Senha" />
+      <button onclick="loginAdmin()">Entrar</button>
+    </div><div id="painel" class="hidden">
+  <h4>Adicionar Item</h4>
+  <input id="nomeItem" placeholder="Nome do item" />
+  <input id="precoItem" type="number" placeholder="Preço" />
+  <select id="categoriaItem">
+    <option value="lanches">Lanches</option>
+    <option value="bebidas">Bebidas</option>
+  </select>
+  <button onclick="addItem()">Adicionar</button>
+  <button onclick="logout()">Sair</button>
+</div>
+
+  </div></div><script>
+  const firebaseConfig = {
+    apiKey: "COLE_AQUI",
+    authDomain: "COLE_AQUI",
+    projectId: "COLE_AQUI",
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+
+  let pedidos = [];
+  let total = 0;
+
+  auth.onAuthStateChanged(user => {
+    if (user) {
+      login.classList.add('hidden');
+      painel.classList.remove('hidden');
+    }
+  });
+
+  function loginAdmin() {
+    auth.signInWithEmailAndPassword(email.value, senha.value)
+      .catch(err => alert(err.message));
+  }
+
+  function logout() { auth.signOut(); }
+
+  function carregar() {
+    ['lanches','bebidas'].forEach(cat => {
+      db.collection(cat).onSnapshot(snap => {
+        const div = document.getElementById(cat);
+        div.innerHTML = '';
+        snap.forEach(doc => {
+          const d = doc.data();
+          div.innerHTML += `<div class="item"><span>${d.nome} - R$ ${d.preco.toFixed(2)}</span><button onclick="addPedido('${d.nome}',${d.preco})">Adicionar</button></div>`;
+        });
+      });
+    });
+  }
+
+  function addItem() {
+    db.collection(categoriaItem.value).add({ nome: nomeItem.value, preco: parseFloat(precoItem.value) });
+    nomeItem.value = precoItem.value = '';
+  }
+
+  function addPedido(nome, preco) {
+    pedidos.push(`${nome} - R$ ${preco.toFixed(2)}`);
+    total += preco;
+    lista.value = pedidos.join('\n');
+    totalDiv = document.getElementById('total');
+    totalDiv.innerText = `Total: R$ ${total.toFixed(2)}`;
+  }
+
+  function finalizarPedido() {
+    const msg = `Pedido BurguerPrimos%0A${pedidos.join('%0A')}%0ATotal: R$ ${total.toFixed(2)}`;
+    window.open(`https://wa.me/5599999999999?text=${msg}`);
+  }
+
+  carregar();
+</script></body>
+</html>
